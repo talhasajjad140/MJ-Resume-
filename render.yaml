@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: mj-ai-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: resumate-backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: FRONTEND_ORIGINS
+        sync: false
