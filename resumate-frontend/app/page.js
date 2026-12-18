@@ -109,6 +109,8 @@ export default function HomePage() {
     event?.preventDefault();
     setError('');
     setLoading(true);
+    setResume(null);
+    setHtml('');
     try {
       const profile = {
         personalInfo: person,
@@ -125,8 +127,25 @@ export default function HomePage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Could not generate the resume.');
-      setResume(data.resume || null);
-      setHtml(data.html || '');
+      if (!data.resume || typeof data.resume !== 'object') {
+        throw new Error('The API finished generation but did not return resume data. Check that the frontend and backend are deployed from the same version.');
+      }
+
+      let previewHtml = typeof data.html === 'string' ? data.html : '';
+      if (!previewHtml.trim()) {
+        const renderResponse = await fetch(`${API}/api/resume/render`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resume: data.resume, template: data.template || template }),
+        });
+        const renderData = await renderResponse.json();
+        if (!renderResponse.ok || typeof renderData.html !== 'string' || !renderData.html.trim()) {
+          throw new Error(renderData.message || 'The resume was generated, but the API did not return a preview. Check that the deployed backend is up to date.');
+        }
+        previewHtml = renderData.html;
+      }
+
+      setResume(data.resume);
+      setHtml(previewHtml);
     } catch (err) {
       setError(err.message || 'Could not reach the resume API.');
     } finally { setLoading(false); }
